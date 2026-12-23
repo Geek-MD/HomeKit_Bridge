@@ -21,12 +21,11 @@ A custom Home Assistant integration that publishes groups of entities as separat
 Apple Home bridges. Each entry creates a native `homekit` entry, so Home Assistant
 provides an independent QR code and pairing code for every group.
 
-## Version 0.4.2
+## Version 0.5.0
 
-This README documents **HomeKit Child Bridge 0.4.2**. This release adds the
-classification metadata used by the Home Assistant 2026.11 Marketplace. It also
-includes the combined domain/integration selector and entity-group choice added
-in 0.4.1.
+This README documents **HomeKit Child Bridge 0.5.0**. Each selected camera now
+uses its own native HomeKit instance in accessory mode, preventing the
+camera-in-bridge warning. Other entities remain on their existing bridge.
 
 ## 📋 Requirements
 
@@ -38,12 +37,12 @@ in 0.4.1.
 
 - Export all entities from a domain (`light`, `cover`, and so on).
 - Export the entities that belong to a configured integration.
-- Create an independent HomeKit bridge for every selection.
+- Create an independent HomeKit bridge for every selection and a separate accessory for each camera.
 - Configure multiple instances, each with its own bridge, port, and pairing code.
 - Reconfigure an existing instance without replacing its managed bridge.
 - Include entity groups, or ignore them while still exporting their individual
   members.
-- Read the Apple Home setup code from the instance's pairing-code sensor.
+- Read the native Apple Home setup code from the bridge or camera pairing-code sensor.
 - Automatically remove the managed bridge when its group is deleted.
 - Reuse Home Assistant's built-in HomeKit implementation instead of running an
   alternative HAP server.
@@ -55,7 +54,7 @@ This integration replaces the need to configure groups directly through the base
 integration uses Home Assistant's native HAP implementation internally to retain
 compatibility with Home Assistant and Apple Home.
 
-See the [0.4.2 changelog](CHANGELOG.md#042---2026-11-09) for the complete release
+See the [0.5.0 changelog](CHANGELOG.md#050---2026-12-23) for the complete release
 notes.
 
 ## 🛠 Installation
@@ -63,13 +62,13 @@ notes.
 ### Option 1: Marketplace (Home Assistant 2026.11 or newer)
 
 1. Go to **Settings → Marketplace**.
-2. Search for **HomeKit Child Bridge**, select **Install**, and confirm version **0.4.2**.
+2. Search for **HomeKit Child Bridge**, select **Install**, and confirm version **0.5.0**.
 3. Complete setup when Home Assistant opens the integration page.
 
 ### Option 2: HACS (Home Assistant 2026.10 or older)
 
 1. Add this repository to HACS as a custom integration repository.
-2. Search for **HomeKit Child Bridge** and install version **0.4.2**.
+2. Search for **HomeKit Child Bridge** and install version **0.5.0**.
 3. Restart Home Assistant.
 
 ### Option 3: Manual installation
@@ -84,8 +83,8 @@ notes.
    **HomeKit Child Bridge**.
 2. Select a domain or configured integration and decide whether aggregate entity
    groups or helpers should also be included in the same dialog.
-3. Open the new **HomeKit Bridge** entry created by Home Assistant and scan its QR
-   code.
+3. Open each new native **HomeKit Bridge** entry created by Home Assistant and
+   scan its QR code. Each camera has a separate accessory entry to pair.
 
 Home Assistant's native HomeKit integration presents the QR code while an
 unpaired bridge is ready for pairing. The same numeric setup code remains
@@ -105,9 +104,34 @@ belong to one instance.
 > Do not configure the same entities in multiple HomeKit bridges. Apple Home will
 > display them as duplicates.
 
+## Camera migration in 0.5.0
+
+After Home Assistant finishes starting, each selected `camera.*` entity receives
+its own native HomeKit entry with `mode: accessory` and a filter containing only
+that camera. This works for both camera-domain selections and integrations such
+as Ring that contain cameras alongside other entity types.
+
+The existing bridge keeps its entry ID and port, while its filter stops exporting
+cameras. Camera codec settings and linked sensors are copied to the new accessory.
+Other entities on that bridge keep their existing pairing. A camera-only selection
+retains an empty bridge for compatibility; you do not need to pair that empty bridge.
+
+Pair each new camera accessory in Apple Home using its native HomeKit QR code.
+Previously bridged cameras must be paired again; check their room assignments,
+scenes, and automations after migration. Each camera also has a separate pairing-code
+sensor on the HomeKit Child Bridge device. These sensors read the code from the
+native HomeKit driver and remain unavailable until that driver is ready.
+
+Accessories retain their native entry IDs, ports, and pairing state across reloads.
+They are synchronized on startup and when their parent entry is reconfigured or
+reloaded. Reload the parent entry after adding cameras. Removing a camera from the
+selection removes its managed accessory; deleting the parent removes all its
+managed HomeKit entries. A camera that is temporarily unavailable keeps its entry
+as long as it remains registered and enabled.
+
 ## 🌐 Supported languages
 
-Version 0.4.2 includes configuration UI translations for:
+Version 0.5.0 includes configuration UI translations for:
 
 - English
 - French
@@ -116,7 +140,7 @@ Version 0.4.2 includes configuration UI translations for:
 - Portuguese
 - Spanish
 
-## Development for 0.4.2
+## Development for 0.5.0
 
 ```bash
 python -m pip install -e '.[test]'
@@ -126,7 +150,7 @@ ruff check .
 
 The integration version is defined in
 `custom_components/homekit_child_bridge/manifest.json`. Any behavior added after
-Changes for 0.4.2 must be documented in the changelog for its corresponding release.
+Changes for 0.5.0 must be documented in the changelog for its corresponding release.
 
 Pull requests and pushes are checked by the same `ci.yaml` and `validate.yaml`
 workflows used by Battery Devices Monitor. They run Ruff, pytest, hassfest, and
