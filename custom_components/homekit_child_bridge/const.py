@@ -9,6 +9,7 @@ HOMEKIT_PORT_START = 21063
 CONF_GROUP_TYPE = "group_type"
 CONF_SOURCE = "source"
 CONF_CHILD_ENTRY_ID = "child_entry_id"
+CONF_CAMERA_ACCESSORIES = "camera_accessories"
 CONF_INCLUDE_ENTITY_GROUPS = "include_entity_groups"
 CONF_PAIRING_CODE = "pairing_code"
 

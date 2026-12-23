@@ -27,6 +27,9 @@
     "sensor": {
       "pairing_code": {
         "name": "Code de jumelage"
+      },
+      "camera_pairing_code": {
+        "name": "Code de jumelage de {camera}"
       }
     }
   }

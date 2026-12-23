@@ -27,6 +27,9 @@
     "sensor": {
       "pairing_code": {
         "name": "Pairing code"
+      },
+      "camera_pairing_code": {
+        "name": "{camera} pairing code"
       }
     }
   }

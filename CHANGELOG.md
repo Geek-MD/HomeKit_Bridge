@@ -5,6 +5,31 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.5.0] - 2026-12-23
+
+### Added
+
+- A separate native HomeKit accessory instance for each selected camera, with
+  persistent ownership tracking and a translated pairing-code sensor.
+- Synchronization of camera accessories on startup, reload, and reconfiguration,
+  including cleanup when cameras leave the selection or their parent is deleted.
+
+### Fixed
+
+- Stop exporting cameras through bridges, preventing Home Assistant's warning
+  about using camera entities outside accessory mode.
+- Update native HomeKit options as well as entry data during reconfiguration.
+- Read pairing-code sensors from the native HomeKit driver. Native HomeKit
+  generates its own code rather than using the imported `pin_code` field.
+
+### Migration
+
+- Existing bridges retain their identity and port. Camera settings are copied
+  to new accessories, but cameras must be paired again in Apple Home. Review
+  camera room assignments and automations after pairing.
+- Camera-only selections retain an empty compatibility bridge, which does not
+  need pairing. Other entities keep their existing bridge pairing.
+
 ## [0.4.2] - 2026-11-09
 
 ### Changed
@@ -110,3 +135,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 [0.3.2]: https://github.com/Geek-MD/HomeKit_Bridge/releases/tag/v0.3.2
 [0.4.0]: https://github.com/Geek-MD/HomeKit_Bridge/releases/tag/v0.4.0
 [0.4.1]: https://github.com/Geek-MD/HomeKit_Bridge/releases/tag/v0.4.1
+
+[0.4.2]: https://github.com/Geek-MD/HomeKit_Bridge/releases/tag/v0.4.2
+[0.5.0]: https://github.com/Geek-MD/HomeKit_Bridge/releases/tag/v0.5.0
