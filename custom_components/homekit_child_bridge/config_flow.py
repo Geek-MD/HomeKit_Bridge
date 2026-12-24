@@ -16,6 +16,7 @@ from homeassistant.helpers.selector import (
     SelectSelectorConfig,
 )
 
+from .compatibility import SUPPORTED_DOMAINS
 from .const import (
     CONF_EXPORT_ALL,
     CONF_GROUP_TYPE,
@@ -63,12 +64,14 @@ class HomeKitChildBridgeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     ) -> config_entries.ConfigFlowResult:
         """Show source selection and group policy together."""
         options = self._source_options()
+        if not options:
+            return self.async_abort(reason="no_compatible_entities")
         selection_field = (
             vol.Required(
                 CONF_SOURCE,
                 default=f"{entry.data[CONF_GROUP_TYPE]}:{entry.data[CONF_SOURCE]}",
             )
-            if entry
+            if entry and f"{entry.data[CONF_GROUP_TYPE]}:{entry.data[CONF_SOURCE]}" in dict(options)
             else vol.Required(CONF_SOURCE)
         )
         return self.async_show_form(
@@ -121,6 +124,8 @@ class HomeKitChildBridgeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         """Choose all source entities or the union of selected devices and entities."""
         assert self._pending_data is not None
         candidates = selected_entity_ids(self.hass, self._pending_data)
+        if not candidates:
+            return self.async_abort(reason="no_compatible_entities")
         registry = er.async_get(self.hass)
         device_registry = dr.async_get(self.hass)
         device_ids = {
@@ -228,6 +233,14 @@ class HomeKitChildBridgeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 f"Domain · {domain.replace('_', ' ').title()}",
             )
             for domain in domains
+            if domain in SUPPORTED_DOMAINS
+            and selected_entity_ids(
+                self.hass,
+                {
+                    CONF_GROUP_TYPE: GROUP_DOMAIN,
+                    CONF_SOURCE: domain,
+                },
+            )
         ]
 
         used_entry_ids = {
@@ -238,7 +251,15 @@ class HomeKitChildBridgeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         entries = [
             entry
             for entry in self.hass.config_entries.async_entries()
-            if entry.entry_id in used_entry_ids and entry.domain not in {DOMAIN, "homekit"}
+            if entry.entry_id in used_entry_ids
+            and entry.domain not in {DOMAIN, "homekit"}
+            and selected_entity_ids(
+                self.hass,
+                {
+                    CONF_GROUP_TYPE: GROUP_INTEGRATION,
+                    CONF_SOURCE: entry.entry_id,
+                },
+            )
         ]
         integration_options = sorted(
             (

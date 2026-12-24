@@ -13,24 +13,20 @@ from homeassistant.const import (
     Platform,
 )
 from homeassistant.core import CoreState, Event, HomeAssistant, callback
-from homeassistant.helpers import entity_registry as er
 
+from .compatibility import needs_accessory_mode
 from .const import (
     CONF_CAMERA_ACCESSORIES,
     CONF_CHILD_ENTRY_ID,
-    CONF_EXPORT_ALL,
-    CONF_GROUP_TYPE,
     CONF_HOMEKIT_PIN_CODE,
-    CONF_INCLUDE_ENTITY_GROUPS,
     CONF_PAIRING_CODE,
-    CONF_SOURCE,
     EMPTY_FILTER_ENTITY_ID,
-    GROUP_DOMAIN,
     HOMEKIT_DOMAIN,
     generate_pairing_code,
     next_homekit_port,
 )
-from .selection import domain_entity_ids, is_group_entity, selected_entity_ids
+from .refresh import async_watch_selection
+from .selection import selected_entity_ids
 
 _LOGGER = logging.getLogger(__name__)
 PLATFORMS = [Platform.SENSOR]
@@ -58,7 +54,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # Source states and registries are complete only after startup. In particular,
     # do not delete accessories just because their integration has not loaded yet.
     if hass.state is CoreState.running:
-        if not await _async_sync_camera_accessories(hass, entry):
+        if not await _async_sync_accessories(hass, entry):
             return False
 
     child_id = entry.data.get(CONF_CHILD_ENTRY_ID)
@@ -66,6 +62,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         homekit_data = _homekit_config(hass, entry, child.data.get(CONF_PORT))
         await _async_update_homekit_entry(hass, child, homekit_data, entry.title)
         await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+        if hass.state is CoreState.running:
+            async_watch_selection(hass, entry, homekit_data["filter"]["include_entities"])
         return True
 
     homekit_data = _homekit_config(hass, entry)
@@ -84,6 +82,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         data={**entry.data, CONF_CHILD_ENTRY_ID: child.entry_id},
     )
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    if hass.state is CoreState.running:
+        async_watch_selection(hass, entry, homekit_data["filter"]["include_entities"])
     return True
 
 
@@ -108,30 +108,14 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
 def _homekit_config(
     hass: HomeAssistant, entry: ConfigEntry, port: int | None = None
 ) -> dict[str, Any]:
-    """Build a bridge filter that never exports cameras."""
+    """Export only validated bridge entities, even when exporting an entire source."""
     selected = selected_entity_ids(hass, entry.data)
-    source = entry.data[CONF_SOURCE]
-    if (
-        entry.data[CONF_GROUP_TYPE] == GROUP_DOMAIN
-        and source != "camera"
-        and entry.data.get(CONF_EXPORT_ALL, True)
-    ):
-        entity_filter = {"include_domains": [source]}
-        if not entry.data.get(CONF_INCLUDE_ENTITY_GROUPS, True):
-            registry = er.async_get(hass)
-            group_entity_ids = sorted(
-                entity_id
-                for entity_id in domain_entity_ids(hass, registry, source)
-                if is_group_entity(hass, registry, entity_id)
-            )
-            entity_filter["exclude_entities"] = group_entity_ids
-    else:
-        entity_filter = {
-            "include_entities": [
-                entity_id for entity_id in selected if not entity_id.startswith("camera.")
-            ]
-            or [EMPTY_FILTER_ENTITY_ID]
-        }
+    entity_filter = {
+        "include_entities": [
+            entity_id for entity_id in selected if not needs_accessory_mode(entity_id)
+        ]
+        or [EMPTY_FILTER_ENTITY_ID]
+    }
 
     return {
         CONF_NAME: entry.title,
@@ -160,15 +144,15 @@ async def _async_update_homekit_entry(
         await hass.config_entries.async_reload(child.entry_id)
 
 
-async def _async_sync_camera_accessories(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Create one persistent native accessory for each selected camera."""
-    cameras = {
+async def _async_sync_accessories(hass: HomeAssistant, entry: ConfigEntry) -> bool:
+    """Create persistent standalone entries for supported cameras, locks, and TVs."""
+    accessories_to_export = {
         entity_id
         for entity_id in selected_entity_ids(hass, entry.data)
-        if entity_id.startswith("camera.")
+        if needs_accessory_mode(entity_id)
     }
     accessories = dict(entry.data.get(CONF_CAMERA_ACCESSORIES, {}))
-    for entity_id in sorted(cameras):
+    for entity_id in sorted(accessories_to_export):
         accessory = accessories.get(entity_id, {})
         child = hass.config_entries.async_get_entry(accessory.get(CONF_CHILD_ENTRY_ID, ""))
         # Entity IDs are unique and stable even when friendly names collide.
@@ -183,7 +167,7 @@ async def _async_sync_camera_accessories(hass: HomeAssistant, entry: ConfigEntry
         if child:
             await _async_update_homekit_entry(hass, child, config, title)
         else:
-            # Carry camera settings over from a pre-0.5 bridge during migration.
+            # Preserve per-entity tuning when moving a bridged entity to accessory mode.
             if bridge_id := entry.data.get(CONF_CHILD_ENTRY_ID):
                 if bridge := hass.config_entries.async_get_entry(bridge_id):
                     entity_config = bridge.options.get(
@@ -206,7 +190,7 @@ async def _async_sync_camera_accessories(hass: HomeAssistant, entry: ConfigEntry
             entry, data={**entry.data, CONF_CAMERA_ACCESSORIES: dict(accessories)}
         )
 
-    for entity_id in sorted(set(accessories) - cameras):
+    for entity_id in sorted(set(accessories) - accessories_to_export):
         child_id = accessories[entity_id][CONF_CHILD_ENTRY_ID]
         if hass.config_entries.async_get_entry(child_id):
             if not await hass.config_entries.async_remove(child_id):

@@ -9,6 +9,7 @@ from homeassistant.const import ATTR_ENTITY_ID
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 
+from .compatibility import has_homekit_equivalent
 from .const import (
     CONF_EXPORT_ALL,
     CONF_GROUP_TYPE,
@@ -47,7 +48,8 @@ def selected_entity_ids(hass: HomeAssistant, data: Mapping[str, Any]) -> list[st
     candidate_entity_ids = [
         entity_id
         for entity_id in candidate_entity_ids
-        if (entity := registry.async_get(entity_id)) is None or entity.disabled_by is None
+        if ((entity := registry.async_get(entity_id)) is None or entity.disabled_by is None)
+        and has_homekit_equivalent(entity_id, entity_attributes(hass, registry, entity_id))
     ]
     if not include_entity_groups:
         group_entity_ids = sorted(
@@ -99,3 +101,22 @@ def _entity_group_members(
     if not is_group_entity(hass, registry, entity_id) or not isinstance(members, (list, tuple)):
         return ()
     return tuple(member for member in members if isinstance(member, str))
+
+
+def entity_attributes(
+    hass: HomeAssistant, registry: er.EntityRegistry, entity_id: str
+) -> dict[str, Any]:
+    """Use live metadata, falling back to registry metadata while sources load."""
+    attributes: dict[str, Any] = {}
+    if entity := registry.async_get(entity_id):
+        attributes.update(entity.capabilities or {})
+        device_class = entity.device_class or entity.original_device_class
+        if device_class is not None:
+            attributes["device_class"] = device_class
+        if entity.supported_features:
+            attributes["supported_features"] = entity.supported_features
+        if entity.unit_of_measurement is not None:
+            attributes["unit_of_measurement"] = entity.unit_of_measurement
+    if state := hass.states.get(entity_id):
+        attributes.update(state.attributes)
+    return attributes

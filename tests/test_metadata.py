@@ -122,7 +122,7 @@ def test_entity_group_policy_is_configurable_and_backward_compatible() -> None:
     assert "def _show_bridge_form(" in config_flow
     assert "selection.split" in config_flow
     assert "data.get(CONF_INCLUDE_ENTITY_GROUPS, True)" in selection
-    assert 'entity_filter["exclude_entities"] = group_entity_ids' in integration
+    assert "without_entity_groups(candidate_entity_ids, group_entity_ids)" in selection
     assert "EMPTY_FILTER_ENTITY_ID" in integration
     assert "EVENT_HOMEASSISTANT_STARTED" in integration
     assert "_entity_group_members" in selection

@@ -5,6 +5,40 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.7.0] - 2026-12-24
+
+### Added
+
+- A shared, conservative HomeKit-equivalence policy for source selectors, device
+  and entity choices, and final exports, including entire-integration exports.
+- Validation of binary-sensor classes, numerical sensor measurements/units,
+  cover capabilities, and TV/receiver media-player classes. Unsupported generic
+  switches, occupancy defaults, and entity-name guesses are excluded.
+- Automatic, debounced filter refresh when entity registrations, relevant
+  metadata, or group membership change the eligible selection. Ordinary value
+  changes do not reload bridges, and pending refreshes are cancelled on unload.
+- Standalone accessory entries and translated pairing-code sensors for locks
+  and TV/receiver media players, reusing the existing camera lifecycle.
+
+### Changed
+
+- Hide unsupported domains and integrations without compatible entities. Offer
+  only devices and entities that satisfy the same export policy.
+- Always use explicit validated native HomeKit filters, including full-domain
+  selections; unsupported or empty legacy sources cannot publish generic devices.
+- Retain registry metadata during temporary source unavailability, preserve
+  existing bridge identities and camera ownership, and guide reconfiguration of
+  sources that no longer qualify.
+- Updated the manifest, project version, README, and all six UI languages.
+
+### Migration
+
+- Previously published entities without an equivalent are removed from HomeKit.
+  Existing entries with unsupported sources remain as empty bridges until changed
+  or deleted. Existing camera pairings are retained.
+- Previously bridged locks and TVs/receivers move to independent accessory entries
+  and require pairing again in Apple Home. Review affected rooms and automations.
+
 ## [0.6.0] - 2026-12-23
 
 ### Added
@@ -162,3 +196,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 [0.4.2]: https://github.com/Geek-MD/HomeKit_Bridge/releases/tag/v0.4.2
 [0.5.0]: https://github.com/Geek-MD/HomeKit_Bridge/releases/tag/v0.5.0
 [0.6.0]: https://github.com/Geek-MD/HomeKit_Bridge/releases/tag/v0.6.0
+[0.7.0]: https://github.com/Geek-MD/HomeKit_Bridge/releases/tag/v0.7.0

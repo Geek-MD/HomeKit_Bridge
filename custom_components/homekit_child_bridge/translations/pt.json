@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Criar uma ponte secundária HomeKit",
-        "description": "Escolhe um domínio ou uma integração configurada e se queres incluir grupos ou auxiliares. No passo seguinte, escolhe tudo ou dispositivos e entidades específicos.",
+        "description": "São apresentados apenas domínios e integrações com entidades que têm um equivalente HomeKit suportado. Escolhe uma origem e se queres incluir grupos ou auxiliares.",
         "data": {
           "source": "Domínio ou integração",
           "include_entity_groups": "Incluir grupos ou auxiliares de entidades"
@@ -12,7 +12,7 @@
       },
       "reconfigure": {
         "title": "Reconfigurar uma ponte secundária HomeKit",
-        "description": "Escolhe um domínio ou uma integração configurada e se queres incluir grupos ou auxiliares. No passo seguinte, escolhe tudo ou dispositivos e entidades específicos.",
+        "description": "São apresentados apenas domínios e integrações com entidades que têm um equivalente HomeKit suportado. Escolhe uma origem e se queres incluir grupos ou auxiliares.",
         "data": {
           "source": "Domínio ou integração",
           "include_entity_groups": "Incluir grupos ou auxiliares de entidades"
@@ -20,9 +20,9 @@
       },
       "export": {
         "title": "Escolher o que exportar",
-        "description": "Deixa Exportar todas as entidades ativado para exportar toda a origem selecionada. Para exportar apenas uma parte, desativa a opção e escolhe dispositivos e/ou entidades individuais. Um dispositivo inclui apenas as suas entidades do domínio ou da integração selecionados.",
+        "description": "Deixa Exportar todas as entidades compatíveis ativado para exportar toda a origem selecionada. Para exportar apenas uma parte, desativa a opção e escolhe dispositivos e/ou entidades individuais. Um dispositivo inclui apenas as suas entidades do domínio ou da integração selecionados.",
         "data": {
-          "export_all": "Exportar todas as entidades",
+          "export_all": "Exportar todas as entidades compatíveis",
           "selected_devices": "Dispositivos a exportar",
           "selected_entities": "Entidades a exportar"
         }
@@ -30,10 +30,11 @@
     },
     "abort": {
       "already_configured": "Este grupo já possui uma ponte HomeKit.",
-      "invalid_source": "Esta origem já não está disponível. Recomeça e escolhe outra origem."
+      "invalid_source": "Esta origem não está disponível ou não contém entidades com um equivalente HomeKit suportado. Recomeça e escolhe outra origem.",
+      "no_compatible_entities": "Não foram encontradas entidades ativadas com um equivalente HomeKit suportado. Adiciona uma entidade compatível ou altera a sua classe antes de tentar novamente."
     },
     "error": {
-      "empty_selection": "Seleciona pelo menos um dispositivo ou uma entidade, ou ativa Exportar todas as entidades.",
+      "empty_selection": "Seleciona pelo menos um dispositivo ou uma entidade, ou ativa Exportar todas as entidades compatíveis.",
       "invalid_selection": "A seleção já não está disponível nesta origem. Escolhe novamente os dispositivos ou as entidades."
     }
   },
@@ -44,6 +45,9 @@
       },
       "camera_pairing_code": {
         "name": "Código de emparelhamento de {camera}"
+      },
+      "accessory_pairing_code": {
+        "name": "Código de emparelhamento de {accessory}"
       }
     }
   }

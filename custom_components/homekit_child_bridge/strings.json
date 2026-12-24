@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Create a HomeKit child bridge",
-        "description": "Choose a domain or configured integration and whether to include its aggregate groups or helpers. In the next step, choose everything or specific devices and entities.",
+        "description": "Only domains and integrations containing entities with a supported HomeKit equivalent are shown. Choose a source and whether to include its aggregate groups or helpers.",
         "data": {
           "source": "Domain or integration",
           "include_entity_groups": "Include entity groups or helpers"
@@ -12,7 +12,7 @@
       },
       "reconfigure": {
         "title": "Reconfigure a HomeKit child bridge",
-        "description": "Choose a domain or configured integration and whether to include its aggregate groups or helpers. In the next step, choose everything or specific devices and entities.",
+        "description": "Only domains and integrations containing entities with a supported HomeKit equivalent are shown. Choose a source and whether to include its aggregate groups or helpers.",
         "data": {
           "source": "Domain or integration",
           "include_entity_groups": "Include entity groups or helpers"
@@ -20,9 +20,9 @@
       },
       "export": {
         "title": "Choose what to export",
-        "description": "Leave Export all entities enabled to export everything from the selected source. To export a subset, turn it off and choose devices and/or individual entities. Selecting a device includes only its entities within the selected domain or integration.",
+        "description": "Leave Export all compatible entities enabled to export everything from the selected source. To export a subset, turn it off and choose devices and/or individual entities. Selecting a device includes only its entities within the selected domain or integration.",
         "data": {
-          "export_all": "Export all entities",
+          "export_all": "Export all compatible entities",
           "selected_devices": "Devices to export",
           "selected_entities": "Entities to export"
         }
@@ -30,10 +30,11 @@
     },
     "abort": {
       "already_configured": "This group already has a HomeKit bridge.",
-      "invalid_source": "This source is no longer available. Start again and choose another source."
+      "invalid_source": "This source is unavailable or has no entities with a supported HomeKit equivalent. Start again and choose another source.",
+      "no_compatible_entities": "No enabled entities with a supported HomeKit equivalent were found. Add a compatible entity or change its device class before trying again."
     },
     "error": {
-      "empty_selection": "Select at least one device or entity, or enable Export all entities.",
+      "empty_selection": "Select at least one device or entity, or enable Export all compatible entities.",
       "invalid_selection": "The selection is no longer available in this source. Choose devices or entities again."
     }
   },
@@ -44,6 +45,9 @@
       },
       "camera_pairing_code": {
         "name": "{camera} pairing code"
+      },
+      "accessory_pairing_code": {
+        "name": "{accessory} pairing code"
       }
     }
   }

@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "HomeKit-Kind-Bridge erstellen",
-        "description": "Wähle eine Domäne oder konfigurierte Integration und ob Gruppen oder Helfer enthalten sein sollen. Wähle im nächsten Schritt alles oder bestimmte Geräte und Entitäten aus.",
+        "description": "Es werden nur Domänen und Integrationen mit unterstützten HomeKit-Entsprechungen angezeigt. Wähle eine Quelle und ob Gruppen oder Helfer enthalten sein sollen.",
         "data": {
           "source": "Domäne oder Integration",
           "include_entity_groups": "Entitätsgruppen oder Helfer einbeziehen"
@@ -12,7 +12,7 @@
       },
       "reconfigure": {
         "title": "HomeKit-Unterbridge neu konfigurieren",
-        "description": "Wähle eine Domäne oder konfigurierte Integration und ob Gruppen oder Helfer enthalten sein sollen. Wähle im nächsten Schritt alles oder bestimmte Geräte und Entitäten aus.",
+        "description": "Es werden nur Domänen und Integrationen mit unterstützten HomeKit-Entsprechungen angezeigt. Wähle eine Quelle und ob Gruppen oder Helfer enthalten sein sollen.",
         "data": {
           "source": "Domäne oder Integration",
           "include_entity_groups": "Entitätsgruppen oder Helfer einbeziehen"
@@ -20,9 +20,9 @@
       },
       "export": {
         "title": "Exportumfang auswählen",
-        "description": "Lass Alle Entitäten exportieren aktiviert, um die gesamte ausgewählte Quelle zu exportieren. Deaktiviere die Option für eine Teilauswahl und wähle Geräte und/oder einzelne Entitäten. Bei einem Gerät werden nur Entitäten der ausgewählten Domäne oder Integration exportiert.",
+        "description": "Lass Alle kompatiblen Entitäten exportieren aktiviert, um die gesamte ausgewählte Quelle zu exportieren. Deaktiviere die Option für eine Teilauswahl und wähle Geräte und/oder einzelne Entitäten. Bei einem Gerät werden nur Entitäten der ausgewählten Domäne oder Integration exportiert.",
         "data": {
-          "export_all": "Alle Entitäten exportieren",
+          "export_all": "Alle kompatiblen Entitäten exportieren",
           "selected_devices": "Zu exportierende Geräte",
           "selected_entities": "Zu exportierende Entitäten"
         }
@@ -30,10 +30,11 @@
     },
     "abort": {
       "already_configured": "Diese Gruppe hat bereits eine HomeKit-Bridge.",
-      "invalid_source": "Diese Quelle ist nicht mehr verfügbar. Beginne erneut und wähle eine andere Quelle."
+      "invalid_source": "Diese Quelle ist nicht verfügbar oder enthält keine Entitäten mit unterstützter HomeKit-Entsprechung. Beginne erneut und wähle eine andere Quelle.",
+      "no_compatible_entities": "Es wurden keine aktivierten Entitäten mit einer unterstützten HomeKit-Entsprechung gefunden. Füge eine kompatible Entität hinzu oder ändere ihre Geräteklasse und versuche es erneut."
     },
     "error": {
-      "empty_selection": "Wähle mindestens ein Gerät oder eine Entität oder aktiviere Alle Entitäten exportieren.",
+      "empty_selection": "Wähle mindestens ein Gerät oder eine Entität oder aktiviere Alle kompatiblen Entitäten exportieren.",
       "invalid_selection": "Die Auswahl ist in dieser Quelle nicht mehr verfügbar. Wähle Geräte oder Entitäten erneut aus."
     }
   },
@@ -44,6 +45,9 @@
       },
       "camera_pairing_code": {
         "name": "Kopplungscode für {camera}"
+      },
+      "accessory_pairing_code": {
+        "name": "Kopplungscode für {accessory}"
       }
     }
   }
