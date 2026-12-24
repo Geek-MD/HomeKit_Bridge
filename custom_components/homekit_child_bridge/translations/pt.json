@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Criar uma ponte secundária HomeKit",
-        "description": "Escolha um domínio ou uma integração configurada e se os grupos ou auxiliares também devem ser incluídos. As entidades individuais são sempre incluídas.",
+        "description": "Escolhe um domínio ou uma integração configurada e se queres incluir grupos ou auxiliares. No passo seguinte, escolhe tudo ou dispositivos e entidades específicos.",
         "data": {
           "source": "Domínio ou integração",
           "include_entity_groups": "Incluir grupos ou auxiliares de entidades"
@@ -12,15 +12,29 @@
       },
       "reconfigure": {
         "title": "Reconfigurar uma ponte secundária HomeKit",
-        "description": "Escolha um domínio ou uma integração configurada e se os grupos ou auxiliares também devem ser incluídos. As entidades individuais são sempre incluídas.",
+        "description": "Escolhe um domínio ou uma integração configurada e se queres incluir grupos ou auxiliares. No passo seguinte, escolhe tudo ou dispositivos e entidades específicos.",
         "data": {
           "source": "Domínio ou integração",
           "include_entity_groups": "Incluir grupos ou auxiliares de entidades"
         }
+      },
+      "export": {
+        "title": "Escolher o que exportar",
+        "description": "Deixa Exportar todas as entidades ativado para exportar toda a origem selecionada. Para exportar apenas uma parte, desativa a opção e escolhe dispositivos e/ou entidades individuais. Um dispositivo inclui apenas as suas entidades do domínio ou da integração selecionados.",
+        "data": {
+          "export_all": "Exportar todas as entidades",
+          "selected_devices": "Dispositivos a exportar",
+          "selected_entities": "Entidades a exportar"
+        }
       }
     },
     "abort": {
-      "already_configured": "Este grupo já possui uma ponte HomeKit."
+      "already_configured": "Este grupo já possui uma ponte HomeKit.",
+      "invalid_source": "Esta origem já não está disponível. Recomeça e escolhe outra origem."
+    },
+    "error": {
+      "empty_selection": "Seleciona pelo menos um dispositivo ou uma entidade, ou ativa Exportar todas as entidades.",
+      "invalid_selection": "A seleção já não está disponível nesta origem. Escolhe novamente os dispositivos ou as entidades."
     }
   },
   "entity": {

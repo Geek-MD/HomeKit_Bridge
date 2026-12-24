@@ -21,11 +21,11 @@ A custom Home Assistant integration that publishes groups of entities as separat
 Apple Home bridges. Each entry creates a native `homekit` entry, so Home Assistant
 provides an independent QR code and pairing code for every group.
 
-## Version 0.5.0
+## Version 0.6.0
 
-This README documents **HomeKit Child Bridge 0.5.0**. Each selected camera now
-uses its own native HomeKit instance in accessory mode, preventing the
-camera-in-bridge warning. Other entities remain on their existing bridge.
+This README documents **HomeKit Child Bridge 0.6.0**. A second setup step lets
+you export every entity from a source or select specific devices and entities.
+Cameras continue to use separate native HomeKit instances in accessory mode.
 
 ## 📋 Requirements
 
@@ -35,8 +35,9 @@ camera-in-bridge warning. Other entities remain on their existing bridge.
 
 ## ✨ Features
 
-- Export all entities from a domain (`light`, `cover`, and so on).
-- Export the entities that belong to a configured integration.
+- Export all entities from a domain (`light`, `cover`, and so on), or select a subset.
+- Export all or selected entities from a configured integration.
+- Select devices to include their entities within the chosen source.
 - Create an independent HomeKit bridge for every selection and a separate accessory for each camera.
 - Configure multiple instances, each with its own bridge, port, and pairing code.
 - Reconfigure an existing instance without replacing its managed bridge.
@@ -54,7 +55,7 @@ This integration replaces the need to configure groups directly through the base
 integration uses Home Assistant's native HAP implementation internally to retain
 compatibility with Home Assistant and Apple Home.
 
-See the [0.5.0 changelog](CHANGELOG.md#050---2026-12-23) for the complete release
+See the [0.6.0 changelog](CHANGELOG.md#060---2026-12-23) for the complete release
 notes.
 
 ## 🛠 Installation
@@ -62,13 +63,13 @@ notes.
 ### Option 1: Marketplace (Home Assistant 2026.11 or newer)
 
 1. Go to **Settings → Marketplace**.
-2. Search for **HomeKit Child Bridge**, select **Install**, and confirm version **0.5.0**.
+2. Search for **HomeKit Child Bridge**, select **Install**, and confirm version **0.6.0**.
 3. Complete setup when Home Assistant opens the integration page.
 
 ### Option 2: HACS (Home Assistant 2026.10 or older)
 
 1. Add this repository to HACS as a custom integration repository.
-2. Search for **HomeKit Child Bridge** and install version **0.5.0**.
+2. Search for **HomeKit Child Bridge** and install version **0.6.0**.
 3. Restart Home Assistant.
 
 ### Option 3: Manual installation
@@ -83,7 +84,10 @@ notes.
    **HomeKit Child Bridge**.
 2. Select a domain or configured integration and decide whether aggregate entity
    groups or helpers should also be included in the same dialog.
-3. Open each new native **HomeKit Bridge** entry created by Home Assistant and
+3. In **Choose what to export**, leave **Export all entities** enabled to export
+   everything. To export a subset, disable it and select **Devices to export**,
+   **Entities to export**, or both.
+4. Open each new native **HomeKit Bridge** entry created by Home Assistant and
    scan its QR code. Each camera has a separate accessory entry to pair.
 
 Home Assistant's native HomeKit integration presents the QR code while an
@@ -95,6 +99,7 @@ For example, if `light.dining_room` groups three individual lights, disabling
 **Include entity groups** keeps the three member lights in the bridge and omits
 only `light.dining_room`. This option is disabled by default for new bridges.
 Existing bridges retain their previous behavior until they are reconfigured.
+The group policy also applies when selecting specific devices and entities.
 
 To change an instance later, open **Settings → Devices & services**, select its
 HomeKit Child Bridge entry, open the overflow menu, and choose **Reconfigure**.
@@ -104,7 +109,35 @@ belong to one instance.
 > Do not configure the same entities in multiple HomeKit bridges. Apple Home will
 > display them as duplicates.
 
-## Camera migration in 0.5.0
+## Selecting devices and entities in 0.6.0
+
+The export-selection step is available during both setup and reconfiguration,
+for domain and integration sources. Its device and entity lists contain only
+entities from the selected source that pass the entity-group policy.
+
+Selecting devices and individual entities together exports their union, without
+duplicates. For example, choosing the `light` domain and one device exports only
+that device's lights; its battery sensor and switches are not included. Entities
+without a device can be selected individually. A device's entities outside the
+selected source are not exported. **Export all entities** takes precedence over
+any individual choices while enabled.
+
+Devices remain selected by their device ID, so new eligible entities belonging
+to those devices are included after reloading the parent entry. Individually
+selected entities remain an explicit list. If selected entities disappear, the
+selection exports nothing rather than falling back to an unrestricted bridge.
+
+Existing configurations default to exporting their entire source. Reconfigure an
+entry to narrow its selection; completing only the first step does not change
+its configuration. Changing the source resets the second-step defaults, and an
+empty subset cannot be saved. There is still only one instance per source.
+
+The native bridge retains its entry ID and port when the selection changes.
+Cameras use the same selection rules and remain separate accessories. Removing
+a camera from the selection removes its managed accessory; selecting it again
+creates a new accessory that must be paired in Apple Home.
+
+## Camera migration from versions before 0.5.0
 
 After Home Assistant finishes starting, each selected `camera.*` entity receives
 its own native HomeKit entry with `mode: accessory` and a filter containing only
@@ -131,7 +164,7 @@ as long as it remains registered and enabled.
 
 ## 🌐 Supported languages
 
-Version 0.5.0 includes configuration UI translations for:
+Version 0.6.0 includes configuration UI translations for:
 
 - English
 - French
@@ -140,7 +173,7 @@ Version 0.5.0 includes configuration UI translations for:
 - Portuguese
 - Spanish
 
-## Development for 0.5.0
+## Development for 0.6.0
 
 ```bash
 python -m pip install -e '.[test]'
@@ -150,7 +183,7 @@ ruff check .
 
 The integration version is defined in
 `custom_components/homekit_child_bridge/manifest.json`. Any behavior added after
-Changes for 0.5.0 must be documented in the changelog for its corresponding release.
+Changes for 0.6.0 must be documented in the changelog for its corresponding release.
 
 Pull requests and pushes are checked by the same `ci.yaml` and `validate.yaml`
 workflows used by Battery Devices Monitor. They run Ruff, pytest, hassfest, and

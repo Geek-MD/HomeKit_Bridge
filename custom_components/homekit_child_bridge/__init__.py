@@ -7,7 +7,6 @@ from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
-    ATTR_ENTITY_ID,
     CONF_NAME,
     CONF_PORT,
     EVENT_HOMEASSISTANT_STARTED,
@@ -19,6 +18,7 @@ from homeassistant.helpers import entity_registry as er
 from .const import (
     CONF_CAMERA_ACCESSORIES,
     CONF_CHILD_ENTRY_ID,
+    CONF_EXPORT_ALL,
     CONF_GROUP_TYPE,
     CONF_HOMEKIT_PIN_CODE,
     CONF_INCLUDE_ENTITY_GROUPS,
@@ -28,10 +28,9 @@ from .const import (
     GROUP_DOMAIN,
     HOMEKIT_DOMAIN,
     generate_pairing_code,
-    is_entity_group,
     next_homekit_port,
-    without_entity_groups,
 )
+from .selection import domain_entity_ids, is_group_entity, selected_entity_ids
 
 _LOGGER = logging.getLogger(__name__)
 PLATFORMS = [Platform.SENSOR]
@@ -106,52 +105,24 @@ async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
             await hass.config_entries.async_remove(child_id)
 
 
-def _selected_entity_ids(hass: HomeAssistant, entry: ConfigEntry) -> list[str]:
-    """Resolve the selection using both registered entities and live states."""
-    source = entry.data[CONF_SOURCE]
-    registry = er.async_get(hass)
-    include_entity_groups = entry.data.get(CONF_INCLUDE_ENTITY_GROUPS, True)
-    if entry.data[CONF_GROUP_TYPE] == GROUP_DOMAIN:
-        candidate_entity_ids = sorted(_domain_entity_ids(hass, registry, source))
-    else:
-        source_entity_ids = [
-            entity.entity_id
-            for entity in registry.entities.values()
-            if entity.config_entry_id == source and entity.disabled_by is None
-        ]
-        candidate_entity_ids = sorted(
-            set(source_entity_ids)
-            | {
-                member_entity_id
-                for entity_id in source_entity_ids
-                for member_entity_id in _entity_group_members(hass, registry, entity_id)
-            }
-        )
-
-    if not include_entity_groups:
-        group_entity_ids = sorted(
-            entity_id
-            for entity_id in candidate_entity_ids
-            if _is_entity_group(hass, registry, entity_id)
-        )
-        candidate_entity_ids = without_entity_groups(candidate_entity_ids, group_entity_ids)
-    return candidate_entity_ids
-
-
 def _homekit_config(
     hass: HomeAssistant, entry: ConfigEntry, port: int | None = None
 ) -> dict[str, Any]:
     """Build a bridge filter that never exports cameras."""
-    selected = _selected_entity_ids(hass, entry)
+    selected = selected_entity_ids(hass, entry.data)
     source = entry.data[CONF_SOURCE]
-    if entry.data[CONF_GROUP_TYPE] == GROUP_DOMAIN and source != "camera":
+    if (
+        entry.data[CONF_GROUP_TYPE] == GROUP_DOMAIN
+        and source != "camera"
+        and entry.data.get(CONF_EXPORT_ALL, True)
+    ):
         entity_filter = {"include_domains": [source]}
         if not entry.data.get(CONF_INCLUDE_ENTITY_GROUPS, True):
             registry = er.async_get(hass)
             group_entity_ids = sorted(
                 entity_id
-                for entity_id in _domain_entity_ids(hass, registry, source)
-                if _is_entity_group(hass, registry, entity_id)
+                for entity_id in domain_entity_ids(hass, registry, source)
+                if is_group_entity(hass, registry, entity_id)
             )
             entity_filter["exclude_entities"] = group_entity_ids
     else:
@@ -169,15 +140,6 @@ def _homekit_config(
         "filter": entity_filter,
         "entity_config": {},
         "mode": "bridge",
-    }
-
-
-def _domain_entity_ids(hass: HomeAssistant, registry: er.EntityRegistry, source: str) -> set[str]:
-    """Return enabled registry entities and unregistered states in a domain."""
-    return {state.entity_id for state in hass.states.async_all({source})} | {
-        entity.entity_id
-        for entity in registry.entities.values()
-        if entity.domain == source and entity.disabled_by is None
     }
 
 
@@ -202,7 +164,7 @@ async def _async_sync_camera_accessories(hass: HomeAssistant, entry: ConfigEntry
     """Create one persistent native accessory for each selected camera."""
     cameras = {
         entity_id
-        for entity_id in _selected_entity_ids(hass, entry)
+        for entity_id in selected_entity_ids(hass, entry.data)
         if entity_id.startswith("camera.")
     }
     accessories = dict(entry.data.get(CONF_CAMERA_ACCESSORIES, {}))
@@ -254,27 +216,6 @@ async def _async_sync_camera_accessories(hass: HomeAssistant, entry: ConfigEntry
             entry, data={**entry.data, CONF_CAMERA_ACCESSORIES: dict(accessories)}
         )
     return True
-
-
-def _is_entity_group(hass: HomeAssistant, registry: er.EntityRegistry, entity_id: str) -> bool:
-    """Detect group helpers and unregistered YAML group entities."""
-    registry_entry = registry.async_get(entity_id)
-    state = hass.states.get(entity_id)
-    return is_entity_group(
-        registry_entry.platform if registry_entry else None,
-        state.attributes.get(ATTR_ENTITY_ID) if state else None,
-    )
-
-
-def _entity_group_members(
-    hass: HomeAssistant, registry: er.EntityRegistry, entity_id: str
-) -> tuple[str, ...]:
-    """Return members of an aggregate entity while rejecting unrelated attributes."""
-    state = hass.states.get(entity_id)
-    members = state.attributes.get(ATTR_ENTITY_ID) if state else None
-    if not _is_entity_group(hass, registry, entity_id) or not isinstance(members, (list, tuple)):
-        return ()
-    return tuple(member for member in members if isinstance(member, str))
 
 
 def _available_homekit_port(hass: HomeAssistant) -> int:

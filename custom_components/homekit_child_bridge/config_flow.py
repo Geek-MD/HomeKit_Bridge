@@ -6,33 +6,44 @@ from typing import Any
 
 import voluptuous as vol
 from homeassistant import config_entries
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.selector import SelectOptionDict, SelectSelector, SelectSelectorConfig
+from homeassistant.helpers.selector import (
+    EntitySelector,
+    EntitySelectorConfig,
+    SelectOptionDict,
+    SelectSelector,
+    SelectSelectorConfig,
+)
 
 from .const import (
-    CONF_CHILD_ENTRY_ID,
+    CONF_EXPORT_ALL,
     CONF_GROUP_TYPE,
     CONF_INCLUDE_ENTITY_GROUPS,
     CONF_PAIRING_CODE,
+    CONF_SELECTED_DEVICES,
+    CONF_SELECTED_ENTITIES,
     CONF_SOURCE,
     DOMAIN,
     GROUP_DOMAIN,
     GROUP_INTEGRATION,
     generate_pairing_code,
 )
+from .selection import selected_entity_ids
 
 
 class HomeKitChildBridgeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """Configure one independently paired HomeKit bridge."""
 
     VERSION = 1
+    _pending_data: dict[str, Any] | None = None
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
     ) -> config_entries.ConfigFlowResult:
         """Choose the source and entity-group policy."""
         if user_input is not None:
-            return await self._async_finish(user_input)
+            return await self._async_prepare_selection(user_input)
 
         return self._show_bridge_form("user")
 
@@ -43,7 +54,7 @@ class HomeKitChildBridgeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         entry = self._get_reconfigure_entry()
         self.context["reconfigure_entry_id"] = entry.entry_id
         if user_input is not None:
-            return await self._async_finish(user_input)
+            return await self._async_prepare_selection(user_input)
 
         return self._show_bridge_form("reconfigure", entry)
 
@@ -83,14 +94,107 @@ class HomeKitChildBridgeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             ),
         )
 
-    async def _async_finish(self, user_input: dict[str, Any]) -> config_entries.ConfigFlowResult:
-        """Create or update a bridge from the combined source selection."""
+    async def _async_prepare_selection(
+        self, user_input: dict[str, Any]
+    ) -> config_entries.ConfigFlowResult:
+        """Validate the source before showing its available entities and devices."""
         selection = user_input[CONF_SOURCE]
+        if selection not in dict(self._source_options()):
+            return self.async_abort(reason="invalid_source")
+        entry_id = self.context.get("reconfigure_entry_id")
+        if any(
+            candidate.entry_id != entry_id and candidate.unique_id == selection
+            for candidate in self.hass.config_entries.async_entries(DOMAIN)
+        ):
+            return self.async_abort(reason="already_configured")
         group_type, source = selection.split(":", 1)
-        include_entity_groups = user_input[CONF_INCLUDE_ENTITY_GROUPS]
-        label = dict(self._source_options()).get(selection, source)
-        unique_id = selection
+        self._pending_data = {
+            CONF_GROUP_TYPE: group_type,
+            CONF_SOURCE: source,
+            CONF_INCLUDE_ENTITY_GROUPS: user_input[CONF_INCLUDE_ENTITY_GROUPS],
+        }
+        return await self.async_step_export()
 
+    async def async_step_export(
+        self, user_input: dict[str, Any] | None = None
+    ) -> config_entries.ConfigFlowResult:
+        """Choose all source entities or the union of selected devices and entities."""
+        assert self._pending_data is not None
+        candidates = selected_entity_ids(self.hass, self._pending_data)
+        registry = er.async_get(self.hass)
+        device_registry = dr.async_get(self.hass)
+        device_ids = {
+            entity.device_id
+            for entity_id in candidates
+            if (entity := registry.async_get(entity_id)) is not None
+            and entity.device_id is not None
+        }
+        device_options = []
+        for device_id in sorted(device_ids):
+            device = device_registry.async_get(device_id)
+            name = (device.name_by_user or device.name) if device else None
+            device_options.append(SelectOptionDict(value=device_id, label=name or device_id))
+        device_options.sort(key=lambda option: option["label"].casefold())
+        defaults = {}
+        if entry_id := self.context.get("reconfigure_entry_id"):
+            entry = self.hass.config_entries.async_get_entry(entry_id)
+            if entry and all(
+                entry.data.get(key) == self._pending_data[key]
+                for key in (CONF_GROUP_TYPE, CONF_SOURCE)
+            ):
+                defaults = entry.data
+        errors = {}
+        if user_input is not None:
+            defaults = user_input
+            entities = set(user_input.get(CONF_SELECTED_ENTITIES, []))
+            devices = set(user_input.get(CONF_SELECTED_DEVICES, []))
+            if not entities.issubset(candidates) or not devices.issubset(device_ids):
+                errors["base"] = "invalid_selection"
+            elif not user_input[CONF_EXPORT_ALL] and not (entities or devices):
+                errors["base"] = "empty_selection"
+            else:
+                return await self._async_finish(
+                    {
+                        **self._pending_data,
+                        CONF_EXPORT_ALL: user_input[CONF_EXPORT_ALL],
+                        CONF_SELECTED_ENTITIES: sorted(entities),
+                        CONF_SELECTED_DEVICES: sorted(devices),
+                    }
+                )
+        return self.async_show_form(
+            step_id="export",
+            errors=errors,
+            data_schema=vol.Schema(
+                {
+                    vol.Required(
+                        CONF_EXPORT_ALL, default=defaults.get(CONF_EXPORT_ALL, True)
+                    ): bool,
+                    vol.Optional(
+                        CONF_SELECTED_DEVICES,
+                        default=sorted(set(defaults.get(CONF_SELECTED_DEVICES, [])) & device_ids),
+                    ): SelectSelector(
+                        SelectSelectorConfig(
+                            options=device_options,
+                            multiple=True,
+                            mode="dropdown",
+                        )
+                    ),
+                    vol.Optional(
+                        CONF_SELECTED_ENTITIES,
+                        default=sorted(
+                            set(defaults.get(CONF_SELECTED_ENTITIES, [])) & set(candidates)
+                        ),
+                    ): EntitySelector(
+                        EntitySelectorConfig(include_entities=candidates, multiple=True)
+                    ),
+                }
+            ),
+        )
+
+    async def _async_finish(self, data: dict[str, Any]) -> config_entries.ConfigFlowResult:
+        """Commit both steps only after the export selection has been validated."""
+        unique_id = f"{data[CONF_GROUP_TYPE]}:{data[CONF_SOURCE]}"
+        label = dict(self._source_options()).get(unique_id, data[CONF_SOURCE])
         if entry_id := self.context.get("reconfigure_entry_id"):
             entry = self.hass.config_entries.async_get_entry(entry_id)
             assert entry is not None
@@ -102,37 +206,22 @@ class HomeKitChildBridgeConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             self.hass.config_entries.async_update_entry(
                 entry, unique_id=unique_id, title=f"HomeKit · {label}"
             )
-            return self.async_update_reload_and_abort(
-                entry,
-                data_updates={
-                    CONF_GROUP_TYPE: group_type,
-                    CONF_INCLUDE_ENTITY_GROUPS: include_entity_groups,
-                    CONF_SOURCE: source,
-                    CONF_PAIRING_CODE: entry.data.get(CONF_PAIRING_CODE, generate_pairing_code()),
-                    **(
-                        {CONF_CHILD_ENTRY_ID: entry.data[CONF_CHILD_ENTRY_ID]}
-                        if CONF_CHILD_ENTRY_ID in entry.data
-                        else {}
-                    ),
-                },
-            )
+            return self.async_update_reload_and_abort(entry, data_updates=data)
 
         await self.async_set_unique_id(unique_id)
         self._abort_if_unique_id_configured()
         return self.async_create_entry(
             title=f"HomeKit · {label}",
-            data={
-                CONF_GROUP_TYPE: group_type,
-                CONF_INCLUDE_ENTITY_GROUPS: include_entity_groups,
-                CONF_SOURCE: source,
-                CONF_PAIRING_CODE: generate_pairing_code(),
-            },
+            data={**data, CONF_PAIRING_CODE: generate_pairing_code()},
         )
 
     def _source_options(self) -> list[tuple[str, str]]:
         """Return domains and integrations in one source selector."""
         registry = er.async_get(self.hass)
-        domains = sorted({entry.domain for entry in registry.entities.values()})
+        domains = sorted(
+            {entry.domain for entry in registry.entities.values()}
+            | {state.entity_id.split(".", 1)[0] for state in self.hass.states.async_all()}
+        )
         domain_options = [
             (
                 f"{GROUP_DOMAIN}:{domain}",

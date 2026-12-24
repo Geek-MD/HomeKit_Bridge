@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import tomllib
 from importlib.util import module_from_spec, spec_from_file_location
 from pathlib import Path
 
@@ -41,11 +42,13 @@ def test_manifest_declares_config_flow_and_homekit_dependency() -> None:
 def test_release_documentation_matches_manifest_version() -> None:
     """The README and changelog must describe the version shipped by the manifest."""
     version = _json(INTEGRATION / "manifest.json")["version"]
+    project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
     changelog = (ROOT / "CHANGELOG.md").read_text(encoding="utf-8")
 
     assert f"## Version {version}" in readme
     assert f"## [{version}]" in changelog
+    assert project["project"]["version"] == version
 
 
 def test_homekit_pin_code_does_not_import_private_homekit_module() -> None:
@@ -112,16 +115,17 @@ def test_entity_group_policy_is_configurable_and_backward_compatible() -> None:
     """The config flow and HomeKit filter must implement the v0.4 group policy."""
     config_flow = (INTEGRATION / "config_flow.py").read_text(encoding="utf-8")
     integration = (INTEGRATION / "__init__.py").read_text(encoding="utf-8")
+    selection = (INTEGRATION / "selection.py").read_text(encoding="utf-8")
     strings = _json(INTEGRATION / "strings.json")
 
     assert "CONF_INCLUDE_ENTITY_GROUPS" in config_flow
     assert "def _show_bridge_form(" in config_flow
     assert "selection.split" in config_flow
-    assert "entry.data.get(CONF_INCLUDE_ENTITY_GROUPS, True)" in integration
+    assert "data.get(CONF_INCLUDE_ENTITY_GROUPS, True)" in selection
     assert 'entity_filter["exclude_entities"] = group_entity_ids' in integration
     assert "EMPTY_FILTER_ENTITY_ID" in integration
     assert "EVENT_HOMEASSISTANT_STARTED" in integration
-    assert "_entity_group_members" in integration
+    assert "_entity_group_members" in selection
     assert "source" in strings["config"]["step"]["user"]["data"]
     assert "include_entity_groups" in strings["config"]["step"]["user"]["data"]
     assert "source" in strings["config"]["step"]["reconfigure"]["data"]
