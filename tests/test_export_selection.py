@@ -3,82 +3,8 @@
 from __future__ import annotations
 
 import asyncio
-import sys
 from copy import deepcopy
-from importlib.util import module_from_spec, spec_from_file_location
-from pathlib import Path
-from types import ModuleType, SimpleNamespace
-
-import pytest
-import voluptuous as vol
-
-INTEGRATION = Path(__file__).parents[1] / "custom_components" / "homekit_child_bridge"
-
-
-@pytest.fixture
-def flow(bridge, monkeypatch):
-    """Supply HA form/result boundaries while exercising the real flow and schemas."""
-
-    class ConfigFlow:
-        def __init_subclass__(cls, domain=None):
-            pass
-
-        def __init__(self):
-            self.hass = bridge.hass
-            self.context = {}
-
-        def async_show_form(self, **kwargs):
-            return {"type": "form", **kwargs}
-
-        def async_abort(self, **kwargs):
-            return {"type": "abort", **kwargs}
-
-        def async_create_entry(self, **kwargs):
-            return {"type": "create_entry", **kwargs}
-
-        async def async_set_unique_id(self, unique_id):
-            self.unique_id = unique_id
-
-        def _abort_if_unique_id_configured(self):
-            assert not any(e.unique_id == self.unique_id for e in bridge.entries.values())
-
-        def _get_reconfigure_entry(self):
-            return bridge.parent
-
-        def async_update_reload_and_abort(self, entry, data_updates):
-            entry.data = {**entry.data, **data_updates}
-            return {"type": "abort", "reason": "reconfigure_successful"}
-
-    class SelectSelector:
-        def __init__(self, config):
-            self.config = config
-
-        def __call__(self, value):
-            values = [option["value"] for option in self.config["options"]]
-            return (
-                vol.Schema([vol.In(values)])(value)
-                if self.config.get("multiple")
-                else vol.In(values)(value)
-            )
-
-    class EntitySelector:
-        def __init__(self, config):
-            self.config = config
-
-        def __call__(self, value):
-            return vol.Schema([vol.In(self.config["include_entities"])])(value)
-
-    config_entries = sys.modules["homeassistant.config_entries"]
-    monkeypatch.setattr(config_entries, "ConfigFlow", ConfigFlow, raising=False)
-    selector = ModuleType("homeassistant.helpers.selector")
-    selector.SelectSelector = SelectSelector
-    selector.EntitySelector = EntitySelector
-    selector.SelectOptionDict = selector.SelectSelectorConfig = selector.EntitySelectorConfig = dict
-    monkeypatch.setitem(sys.modules, selector.__name__, selector)
-    spec = spec_from_file_location("camera_bridge_test.config_flow", INTEGRATION / "config_flow.py")
-    module = module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module.HomeKitChildBridgeConfigFlow()
+from types import SimpleNamespace
 
 
 def choose_source(flow, source="domain:light", include_groups=False, reconfigure=False):
@@ -250,11 +176,11 @@ def test_domain_subset_unions_devices_and_entities_without_other_domains(bridge)
     ]
 
 
-def test_all_preserves_domain_filter_and_missing_subset_never_exports_everything(bridge):
+def test_all_uses_validated_entities_and_missing_subset_never_exports_everything(bridge):
     bridge.parent.data.update(source="light")
     bridge.entity("light.one")
     assert bridge.module._homekit_config(bridge.hass, bridge.parent)["filter"] == {
-        "include_domains": ["light"]
+        "include_entities": ["light.one"]
     }
     bridge.parent.data.update(export_all=False, selected_entities=["light.deleted"])
     assert bridge.module._homekit_config(bridge.hass, bridge.parent)["filter"] == {

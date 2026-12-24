@@ -34,15 +34,25 @@ class HomeKitPairingCodeSensor(SensorEntity):
     _attr_translation_key = "pairing_code"
 
     def __init__(
-        self, entry: ConfigEntry, camera: str | None = None, child_entry_id: str | None = None
+        self,
+        entry: ConfigEntry,
+        accessory_entity_id: str | None = None,
+        child_entry_id: str | None = None,
     ) -> None:
         """Initialize the sensor."""
-        suffix = f"_{camera}" if camera else ""
+        suffix = f"_{accessory_entity_id}" if accessory_entity_id else ""
         self._attr_unique_id = f"{entry.entry_id}{suffix}_pairing_code"
-        self._child_entry_id = child_entry_id if camera else entry.data.get(CONF_CHILD_ENTRY_ID)
-        if camera:
-            self._attr_translation_key = "camera_pairing_code"
-            self._attr_translation_placeholders = {"camera": camera}
+        self._child_entry_id = (
+            child_entry_id if accessory_entity_id else entry.data.get(CONF_CHILD_ENTRY_ID)
+        )
+        if accessory_entity_id:
+            self._attr_translation_key = (
+                "camera_pairing_code"
+                if accessory_entity_id.startswith("camera.")
+                else "accessory_pairing_code"
+            )
+            key = "camera" if accessory_entity_id.startswith("camera.") else "accessory"
+            self._attr_translation_placeholders = {key: accessory_entity_id}
         self._attr_device_info = DeviceInfo(
             identifiers={(DOMAIN, entry.entry_id)},
             name=entry.title,

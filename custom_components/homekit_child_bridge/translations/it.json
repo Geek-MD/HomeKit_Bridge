@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Crea un bridge secondario HomeKit",
-        "description": "Scegli un dominio o un’integrazione configurata e se includere gruppi o assistenti. Nel passaggio successivo, scegli tutto oppure dispositivi ed entità specifici.",
+        "description": "Sono mostrati solo domini e integrazioni con entità che hanno un equivalente HomeKit supportato. Scegli una sorgente e se includere gruppi o assistenti.",
         "data": {
           "source": "Dominio o integrazione",
           "include_entity_groups": "Includi gruppi o helper di entità"
@@ -12,7 +12,7 @@
       },
       "reconfigure": {
         "title": "Riconfigura un bridge HomeKit secondario",
-        "description": "Scegli un dominio o un’integrazione configurata e se includere gruppi o assistenti. Nel passaggio successivo, scegli tutto oppure dispositivi ed entità specifici.",
+        "description": "Sono mostrati solo domini e integrazioni con entità che hanno un equivalente HomeKit supportato. Scegli una sorgente e se includere gruppi o assistenti.",
         "data": {
           "source": "Dominio o integrazione",
           "include_entity_groups": "Includi gruppi o helper di entità"
@@ -20,9 +20,9 @@
       },
       "export": {
         "title": "Scegli cosa esportare",
-        "description": "Lascia attivo Esporta tutte le entità per esportare tutta la sorgente selezionata. Per esportarne solo una parte, disattiva l’opzione e scegli dispositivi e/o singole entità. Un dispositivo include solo le sue entità del dominio o dell’integrazione selezionati.",
+        "description": "Lascia attivo Esporta tutte le entità compatibili per esportare tutta la sorgente selezionata. Per esportarne solo una parte, disattiva l’opzione e scegli dispositivi e/o singole entità. Un dispositivo include solo le sue entità del dominio o dell’integrazione selezionati.",
         "data": {
-          "export_all": "Esporta tutte le entità",
+          "export_all": "Esporta tutte le entità compatibili",
           "selected_devices": "Dispositivi da esportare",
           "selected_entities": "Entità da esportare"
         }
@@ -30,10 +30,11 @@
     },
     "abort": {
       "already_configured": "Questo gruppo dispone già di un bridge HomeKit.",
-      "invalid_source": "Questa sorgente non è più disponibile. Ricomincia e scegli un’altra sorgente."
+      "invalid_source": "Questa sorgente non è disponibile o non contiene entità con un equivalente HomeKit supportato. Ricomincia e scegli un’altra sorgente.",
+      "no_compatible_entities": "Non sono state trovate entità abilitate con un equivalente HomeKit supportato. Aggiungi un’entità compatibile o modificane la classe prima di riprovare."
     },
     "error": {
-      "empty_selection": "Seleziona almeno un dispositivo o un’entità, oppure attiva Esporta tutte le entità.",
+      "empty_selection": "Seleziona almeno un dispositivo o un’entità, oppure attiva Esporta tutte le entità compatibili.",
       "invalid_selection": "La selezione non è più disponibile in questa sorgente. Scegli di nuovo dispositivi o entità."
     }
   },
@@ -44,6 +45,9 @@
       },
       "camera_pairing_code": {
         "name": "Codice di abbinamento di {camera}"
+      },
+      "accessory_pairing_code": {
+        "name": "Codice di abbinamento di {accessory}"
       }
     }
   }

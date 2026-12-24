@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Créer un pont enfant HomeKit",
-        "description": "Choisissez un domaine ou une intégration configurée et si ses groupes ou assistants doivent être inclus. À l’étape suivante, sélectionnez tout ou des appareils et entités précis.",
+        "description": "Seuls les domaines et intégrations contenant des entités avec un équivalent HomeKit pris en charge sont affichés. Choisissez une source et si ses groupes ou assistants doivent être inclus.",
         "data": {
           "source": "Domaine ou intégration",
           "include_entity_groups": "Inclure les groupes ou assistants d’entités"
@@ -12,7 +12,7 @@
       },
       "reconfigure": {
         "title": "Reconfigurer un pont enfant HomeKit",
-        "description": "Choisissez un domaine ou une intégration configurée et si ses groupes ou assistants doivent être inclus. À l’étape suivante, sélectionnez tout ou des appareils et entités précis.",
+        "description": "Seuls les domaines et intégrations contenant des entités avec un équivalent HomeKit pris en charge sont affichés. Choisissez une source et si ses groupes ou assistants doivent être inclus.",
         "data": {
           "source": "Domaine ou intégration",
           "include_entity_groups": "Inclure les groupes ou assistants d’entités"
@@ -20,9 +20,9 @@
       },
       "export": {
         "title": "Choisir les éléments à exporter",
-        "description": "Laissez Exporter toutes les entités activé pour exporter toute la source sélectionnée. Pour une sélection partielle, désactivez cette option et choisissez des appareils et/ou des entités. Un appareil inclut uniquement ses entités du domaine ou de l’intégration sélectionnés.",
+        "description": "Laissez Exporter toutes les entités compatibles activé pour exporter toute la source sélectionnée. Pour une sélection partielle, désactivez cette option et choisissez des appareils et/ou des entités. Un appareil inclut uniquement ses entités du domaine ou de l’intégration sélectionnés.",
         "data": {
-          "export_all": "Exporter toutes les entités",
+          "export_all": "Exporter toutes les entités compatibles",
           "selected_devices": "Appareils à exporter",
           "selected_entities": "Entités à exporter"
         }
@@ -30,10 +30,11 @@
     },
     "abort": {
       "already_configured": "Ce groupe possède déjà un pont HomeKit.",
-      "invalid_source": "Cette source n’est plus disponible. Recommencez et choisissez une autre source."
+      "invalid_source": "Cette source est indisponible ou ne contient aucune entité avec un équivalent HomeKit pris en charge. Recommencez et choisissez une autre source.",
+      "no_compatible_entities": "Aucune entité activée avec un équivalent HomeKit pris en charge n’a été trouvée. Ajoutez une entité compatible ou modifiez sa classe avant de réessayer."
     },
     "error": {
-      "empty_selection": "Sélectionnez au moins un appareil ou une entité, ou activez Exporter toutes les entités.",
+      "empty_selection": "Sélectionnez au moins un appareil ou une entité, ou activez Exporter toutes les entités compatibles.",
       "invalid_selection": "La sélection n’est plus disponible dans cette source. Choisissez de nouveau les appareils ou les entités."
     }
   },
@@ -44,6 +45,9 @@
       },
       "camera_pairing_code": {
         "name": "Code de jumelage de {camera}"
+      },
+      "accessory_pairing_code": {
+        "name": "Code de jumelage de {accessory}"
       }
     }
   }

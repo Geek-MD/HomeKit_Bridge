@@ -82,12 +82,14 @@ def test_mixed_integration_keeps_other_entities_and_excludes_disabled_camera(bri
     bridge.entity("camera.one")
     bridge.entity("camera.disabled", disabled="user")
     bridge.entity("light.door")
-    bridge.entity("sensor.motion")
+    bridge.entity(
+        "sensor.humidity", attributes={"device_class": "humidity", "unit_of_measurement": "%"}
+    )
     bridge.entity("camera.unrelated", source="other")
     setup(bridge)
     assert set(bridge.parent.data["camera_accessories"]) == {"camera.one"}
     child = bridge.entries[bridge.parent.data["child_entry_id"]]
-    assert child.options["filter"] == {"include_entities": ["light.door", "sensor.motion"]}
+    assert child.options["filter"] == {"include_entities": ["light.door", "sensor.humidity"]}
 
 
 def test_group_policy_applies_to_camera_accessories_and_other_domains(bridge):
@@ -100,7 +102,7 @@ def test_group_policy_applies_to_camera_accessories_and_other_domains(bridge):
     bridge.entity("light.all", platform="group", members=["light.one"])
     bridge.entity("light.one")
     config = bridge.module._homekit_config(bridge.hass, bridge.parent)
-    assert config["filter"] == {"include_domains": ["light"], "exclude_entities": ["light.all"]}
+    assert config["filter"] == {"include_entities": ["light.one"]}
 
 
 def test_reconfigure_and_delete_remove_all_owned_entries(bridge):

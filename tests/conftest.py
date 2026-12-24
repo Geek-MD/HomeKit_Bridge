@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import sys
 from copy import deepcopy
 from importlib.util import module_from_spec, spec_from_file_location
@@ -10,6 +11,7 @@ from types import ModuleType, SimpleNamespace
 from unittest.mock import AsyncMock
 
 import pytest
+import voluptuous as vol
 
 INTEGRATION = Path(__file__).parents[1] / "custom_components" / "homekit_child_bridge"
 
@@ -29,6 +31,7 @@ def bridge(monkeypatch):
         "homeassistant.components.sensor",
         "homeassistant.helpers.device_registry",
         "homeassistant.helpers.entity_platform",
+        "homeassistant.helpers.event",
     ):
         modules[name] = ModuleType(name)
         monkeypatch.setitem(sys.modules, name, modules[name])
@@ -67,6 +70,30 @@ def bridge(monkeypatch):
         ),
     )
     imports = []
+    listeners = {}
+    pending = []
+    unload_callbacks = []
+
+    def listen(event_type, handler):
+        listeners.setdefault(event_type, []).append(handler)
+
+        def cancel():
+            listeners[event_type].remove(handler)
+
+        return cancel
+
+    def call_later(hass, delay, handler):
+        pending.append(handler)
+
+        def cancel():
+            if handler in pending:
+                pending.remove(handler)
+
+        return cancel
+
+    modules["homeassistant.helpers.event"].async_call_later = call_later
+    hass.bus = SimpleNamespace(async_listen=listen)
+    hass.async_create_task = lambda coro: asyncio.create_task(coro)
 
     def update(entry, **changes):
         for key, value in changes.items():
@@ -124,12 +151,19 @@ def bridge(monkeypatch):
         domain="homekit_child_bridge",
         title="HomeKit Camera",
         unique_id="domain:camera",
+        async_on_unload=unload_callbacks.append,
         data={"group_type": "domain", "source": "camera", "pairing_code": "321-54-987"},
     )
     entries[parent.entry_id] = parent
 
     def entity(
-        entity_id, source="ring", disabled=None, members=None, platform="ring", device_id=None
+        entity_id,
+        source="ring",
+        disabled=None,
+        members=None,
+        platform="ring",
+        device_id=None,
+        attributes=None,
     ):
         registry.entities[entity_id] = SimpleNamespace(
             entity_id=entity_id,
@@ -138,11 +172,16 @@ def bridge(monkeypatch):
             disabled_by=disabled,
             platform=platform,
             device_id=device_id,
+            capabilities=None,
+            device_class=None,
+            original_device_class=(attributes or {}).get("device_class"),
+            supported_features=(attributes or {}).get("supported_features", 0),
+            unit_of_measurement=(attributes or {}).get("unit_of_measurement"),
         )
         if disabled is None:
             states[entity_id] = SimpleNamespace(
                 entity_id=entity_id,
-                attributes={"entity_id": members} if members else {},
+                attributes={**({"entity_id": members} if members else {}), **(attributes or {})},
             )
 
     yield SimpleNamespace(
@@ -155,6 +194,77 @@ def bridge(monkeypatch):
         devices=devices,
         entity=entity,
         imports=imports,
+        listeners=listeners,
+        pending=pending,
+        unload_callbacks=unload_callbacks,
     )
     sys.modules.pop(f"{package}.const", None)
     sys.modules.pop(f"{package}.selection", None)
+    sys.modules.pop(f"{package}.compatibility", None)
+    sys.modules.pop(f"{package}.refresh", None)
+
+
+@pytest.fixture
+def flow(bridge, monkeypatch):
+    """Supply HA form/result boundaries while exercising the real flow and schemas."""
+
+    class ConfigFlow:
+        def __init_subclass__(cls, domain=None):
+            pass
+
+        def __init__(self):
+            self.hass = bridge.hass
+            self.context = {}
+
+        def async_show_form(self, **kwargs):
+            return {"type": "form", **kwargs}
+
+        def async_abort(self, **kwargs):
+            return {"type": "abort", **kwargs}
+
+        def async_create_entry(self, **kwargs):
+            return {"type": "create_entry", **kwargs}
+
+        async def async_set_unique_id(self, unique_id):
+            self.unique_id = unique_id
+
+        def _abort_if_unique_id_configured(self):
+            assert not any(e.unique_id == self.unique_id for e in bridge.entries.values())
+
+        def _get_reconfigure_entry(self):
+            return bridge.parent
+
+        def async_update_reload_and_abort(self, entry, data_updates):
+            entry.data = {**entry.data, **data_updates}
+            return {"type": "abort", "reason": "reconfigure_successful"}
+
+    class SelectSelector:
+        def __init__(self, config):
+            self.config = config
+
+        def __call__(self, value):
+            values = [option["value"] for option in self.config["options"]]
+            return (
+                vol.Schema([vol.In(values)])(value)
+                if self.config.get("multiple")
+                else vol.In(values)(value)
+            )
+
+    class EntitySelector:
+        def __init__(self, config):
+            self.config = config
+
+        def __call__(self, value):
+            return vol.Schema([vol.In(self.config["include_entities"])])(value)
+
+    config_entries = sys.modules["homeassistant.config_entries"]
+    monkeypatch.setattr(config_entries, "ConfigFlow", ConfigFlow, raising=False)
+    selector = ModuleType("homeassistant.helpers.selector")
+    selector.SelectSelector = SelectSelector
+    selector.EntitySelector = EntitySelector
+    selector.SelectOptionDict = selector.SelectSelectorConfig = selector.EntitySelectorConfig = dict
+    monkeypatch.setitem(sys.modules, selector.__name__, selector)
+    spec = spec_from_file_location("camera_bridge_test.config_flow", INTEGRATION / "config_flow.py")
+    module = module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.HomeKitChildBridgeConfigFlow()

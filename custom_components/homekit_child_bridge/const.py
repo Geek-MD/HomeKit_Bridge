@@ -9,6 +9,7 @@ HOMEKIT_PORT_START = 21063
 CONF_GROUP_TYPE = "group_type"
 CONF_SOURCE = "source"
 CONF_CHILD_ENTRY_ID = "child_entry_id"
+# Keep the persisted key to preserve camera IDs from 0.5/0.6; it now also owns locks and TVs.
 CONF_CAMERA_ACCESSORIES = "camera_accessories"
 CONF_INCLUDE_ENTITY_GROUPS = "include_entity_groups"
 CONF_EXPORT_ALL = "export_all"
