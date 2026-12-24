@@ -5,6 +5,29 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/).
 
+## [0.6.0] - 2026-12-23
+
+### Added
+
+- A second setup and reconfiguration step for exporting the entire source or a
+  subset of devices, individual entities, or both. This works with domain and
+  integration sources and is translated into all six supported languages.
+- Source-scoped device selection: selecting a device in the `light` domain
+  exports only its eligible lights, without exporting its sensors or switches.
+- Individual selection of entities without devices, including unregistered YAML
+  entities. Disabled entities are excluded from the available subset choices.
+- Validation for empty subsets and selections that no longer belong to the
+  source, with existing choices restored during reconfiguration.
+
+### Changed
+
+- Existing configurations keep exporting the entire source until explicitly
+  reconfigured. Source and export choices are saved together after both steps.
+- Subsets use explicit HomeKit entity filters. Missing selections cannot become
+  unrestricted bridges, and camera accessories follow the same export choices.
+- Added shared selection resolution for the config flow, bridge filters, and
+  camera accessories, while preserving bridge identity, port, and camera behavior.
+
 ## [0.5.0] - 2026-12-23
 
 ### Added
@@ -138,3 +161,4 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 [0.4.2]: https://github.com/Geek-MD/HomeKit_Bridge/releases/tag/v0.4.2
 [0.5.0]: https://github.com/Geek-MD/HomeKit_Bridge/releases/tag/v0.5.0
+[0.6.0]: https://github.com/Geek-MD/HomeKit_Bridge/releases/tag/v0.6.0

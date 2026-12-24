@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "Crea un bridge secondario HomeKit",
-        "description": "Scegli un dominio o un’integrazione configurata e se includere anche gruppi o helper. Le entità individuali sono sempre incluse.",
+        "description": "Scegli un dominio o un’integrazione configurata e se includere gruppi o assistenti. Nel passaggio successivo, scegli tutto oppure dispositivi ed entità specifici.",
         "data": {
           "source": "Dominio o integrazione",
           "include_entity_groups": "Includi gruppi o helper di entità"
@@ -12,15 +12,29 @@
       },
       "reconfigure": {
         "title": "Riconfigura un bridge HomeKit secondario",
-        "description": "Scegli un dominio o un’integrazione configurata e se includere anche gruppi o helper. Le entità individuali sono sempre incluse.",
+        "description": "Scegli un dominio o un’integrazione configurata e se includere gruppi o assistenti. Nel passaggio successivo, scegli tutto oppure dispositivi ed entità specifici.",
         "data": {
           "source": "Dominio o integrazione",
           "include_entity_groups": "Includi gruppi o helper di entità"
         }
+      },
+      "export": {
+        "title": "Scegli cosa esportare",
+        "description": "Lascia attivo Esporta tutte le entità per esportare tutta la sorgente selezionata. Per esportarne solo una parte, disattiva l’opzione e scegli dispositivi e/o singole entità. Un dispositivo include solo le sue entità del dominio o dell’integrazione selezionati.",
+        "data": {
+          "export_all": "Esporta tutte le entità",
+          "selected_devices": "Dispositivi da esportare",
+          "selected_entities": "Entità da esportare"
+        }
       }
     },
     "abort": {
-      "already_configured": "Questo gruppo dispone già di un bridge HomeKit."
+      "already_configured": "Questo gruppo dispone già di un bridge HomeKit.",
+      "invalid_source": "Questa sorgente non è più disponibile. Ricomincia e scegli un’altra sorgente."
+    },
+    "error": {
+      "empty_selection": "Seleziona almeno un dispositivo o un’entità, oppure attiva Esporta tutte le entità.",
+      "invalid_selection": "La selezione non è più disponibile in questa sorgente. Scegli di nuovo dispositivi o entità."
     }
   },
   "entity": {

@@ -11,6 +11,9 @@ CONF_SOURCE = "source"
 CONF_CHILD_ENTRY_ID = "child_entry_id"
 CONF_CAMERA_ACCESSORIES = "camera_accessories"
 CONF_INCLUDE_ENTITY_GROUPS = "include_entity_groups"
+CONF_EXPORT_ALL = "export_all"
+CONF_SELECTED_ENTITIES = "selected_entities"
+CONF_SELECTED_DEVICES = "selected_devices"
 CONF_PAIRING_CODE = "pairing_code"
 
 # This key is part of the data contract accepted by the native HomeKit config

@@ -4,7 +4,7 @@
     "step": {
       "user": {
         "title": "HomeKit-Kind-Bridge erstellen",
-        "description": "Wähle eine Domäne oder konfigurierte Integration und ob Gruppen oder Helfer ebenfalls einbezogen werden sollen. Einzelne Entitäten werden immer einbezogen.",
+        "description": "Wähle eine Domäne oder konfigurierte Integration und ob Gruppen oder Helfer enthalten sein sollen. Wähle im nächsten Schritt alles oder bestimmte Geräte und Entitäten aus.",
         "data": {
           "source": "Domäne oder Integration",
           "include_entity_groups": "Entitätsgruppen oder Helfer einbeziehen"
@@ -12,15 +12,29 @@
       },
       "reconfigure": {
         "title": "HomeKit-Unterbridge neu konfigurieren",
-        "description": "Wähle eine Domäne oder konfigurierte Integration und ob Gruppen oder Helfer ebenfalls einbezogen werden sollen. Einzelne Entitäten werden immer einbezogen.",
+        "description": "Wähle eine Domäne oder konfigurierte Integration und ob Gruppen oder Helfer enthalten sein sollen. Wähle im nächsten Schritt alles oder bestimmte Geräte und Entitäten aus.",
         "data": {
           "source": "Domäne oder Integration",
           "include_entity_groups": "Entitätsgruppen oder Helfer einbeziehen"
         }
+      },
+      "export": {
+        "title": "Exportumfang auswählen",
+        "description": "Lass Alle Entitäten exportieren aktiviert, um die gesamte ausgewählte Quelle zu exportieren. Deaktiviere die Option für eine Teilauswahl und wähle Geräte und/oder einzelne Entitäten. Bei einem Gerät werden nur Entitäten der ausgewählten Domäne oder Integration exportiert.",
+        "data": {
+          "export_all": "Alle Entitäten exportieren",
+          "selected_devices": "Zu exportierende Geräte",
+          "selected_entities": "Zu exportierende Entitäten"
+        }
       }
     },
     "abort": {
-      "already_configured": "Diese Gruppe hat bereits eine HomeKit-Bridge."
+      "already_configured": "Diese Gruppe hat bereits eine HomeKit-Bridge.",
+      "invalid_source": "Diese Quelle ist nicht mehr verfügbar. Beginne erneut und wähle eine andere Quelle."
+    },
+    "error": {
+      "empty_selection": "Wähle mindestens ein Gerät oder eine Entität oder aktiviere Alle Entitäten exportieren.",
+      "invalid_selection": "Die Auswahl ist in dieser Quelle nicht mehr verfügbar. Wähle Geräte oder Entitäten erneut aus."
     }
   },
   "entity": {
